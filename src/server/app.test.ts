@@ -123,6 +123,31 @@ describe('GET /api/status', () => {
 
     expect((res.body as PublicStatus).playingSong).toBe('Artist - Song');
   });
+
+  it('hides the title when every hop is a trusted proxy, even a 131.155.* one', async () => {
+    // A WAF on campus that doesn't forward the client: its own address is all we get.
+    const app = createApp({ core: fakeCore(), trustProxy: 'loopback, 131.155.10.135' });
+
+    const res = await request(app).get('/api/status').set('X-Forwarded-For', '131.155.10.135');
+
+    expect((res.body as PublicStatus).playingSong).toBe('Playing music');
+  });
+
+  it('uses the client forwarded by a trusted 131.155.* proxy', async () => {
+    const app = createApp({ core: fakeCore(), trustProxy: 'loopback, 131.155.10.135' });
+
+    const res = await request(app).get('/api/status').set('X-Forwarded-For', '131.155.70.9, 131.155.10.135');
+
+    expect((res.body as PublicStatus).playingSong).toBe('Artist - Song');
+  });
+
+  it('hides the title when the trusted proxy forwards an off-campus client', async () => {
+    const app = createApp({ core: fakeCore(), trustProxy: 'loopback, 131.155.10.135' });
+
+    const res = await request(app).get('/api/status').set('X-Forwarded-For', '8.8.8.8, 131.155.10.135');
+
+    expect((res.body as PublicStatus).playingSong).toBe('Playing music');
+  });
 });
 
 describe('other /api routes', () => {

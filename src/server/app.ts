@@ -1,5 +1,5 @@
 import path from 'node:path';
-import express, { static as serveStatic } from 'express';
+import express, { static as serveStatic, type Request } from 'express';
 import type { PublicStatus } from '../shared/status';
 import { toPlayingSong, toPublicPcs, toPublicRoom } from './anonymize';
 import type { CoreClient } from './core-client';
@@ -21,6 +21,17 @@ export interface AppOptions {
   /** Built SPA to serve; omitted in dev, where vite serves the client. */
   staticDir?: string;
   now?: () => number;
+}
+
+/**
+ * The visitor's address, or undefined when only proxies are known. If every hop is trusted
+ * (e.g. a WAF that doesn't forward the client IP), req.ip is a proxy's own address, which may
+ * well be 131.155.*; treating it as the visitor would show song titles to everyone.
+ */
+function visitorIp(req: Request): string | undefined {
+  const trust = req.app.get('trust proxy fn') as (addr: string, hop: number) => boolean;
+  // req.ips holds the hops in front of req.ip, so its length is req.ip's hop index.
+  return req.ip && !trust(req.ip, req.ips.length) ? req.ip : undefined;
 }
 
 export function createApp(options: AppOptions) {
@@ -58,7 +69,7 @@ export function createApp(options: AppOptions) {
     const body: PublicStatus = {
       room: toPublicRoom(snapshot.room),
       pcs: toPublicPcs(snapshot.pcs),
-      playingSong: toPlayingSong(snapshot.tracks, req.ip),
+      playingSong: toPlayingSong(snapshot.tracks, visitorIp(req)),
     };
     res.set('Cache-Control', 'no-store').json(body);
   });
