@@ -111,6 +111,10 @@ Merging to `main` runs `.github/workflows/semantic-release.yaml`, which uses the
 - **Version:** semantic-release picks the version from Conventional Commit messages
   (`fix:` → patch, `feat:` → minor, `BREAKING CHANGE` → major). It tags the release and
   creates a GitHub release; `release.config.mjs` configures it.
-- **Images:** the Docker image is built and pushed as `<version>` and `latest` to:
-  - `abc.docker-registry.gewis.nl/nc/aurora/info`
-  - `ghcr.io/gewis/aurora/info`
+- **Images:** the Docker image is built and pushed as `<version>` and `latest` to
+  `registry.gewis.nl/aurora/info`, signed in with the job's GitHub OIDC token instead of
+  a registry secret. The registry accepts it because its
+  [publishers list](https://gewis.github.io/infra/registry/publishing/) names this
+  repository and `semantic-release.yaml`; renaming the workflow breaks the push. Cluster
+  workloads pull it as `registry.net.gewis.nl/aurora/info:<version>`. Releases up to
+  `1.0.1` are on `ghcr.io/gewis/aurora/info` and `abc.docker-registry.gewis.nl/nc/aurora/info`.

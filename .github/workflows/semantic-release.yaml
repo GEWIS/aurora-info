@@ -9,7 +9,6 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
-  packages: write
 
 jobs:
   versioning:
@@ -17,16 +16,16 @@ jobs:
     with:
       node-version: '22.x'
 
+  # Pushes registry.gewis.nl/aurora/info with the job's GitHub OIDC token. The registry
+  # allows it because its publishers list names this repository and this file.
   release:
-    uses: GEWIS/actions/.github/workflows/docker-release.yml@v1
+    permissions:
+      contents: read
+      id-token: write
+    uses: GEWIS/actions/.github/workflows/docker-release-trusted.yml@v1
     needs: versioning
     if: ${{ needs.versioning.outputs.next-version != '' }}
     with:
       projects: '["."]'
       version: ${{ needs.versioning.outputs.next-version }}
-      docker-registry: 'abc.docker-registry.gewis.nl'
       docker-paths: '["nc/aurora/info"]'
-      github-registry: 'true'
-    secrets:
-      REGISTRY_USERNAME: ${{ secrets.SVC_GH_ABCNC_USERNAME }}
-      REGISTRY_PASSWORD: ${{ secrets.SVC_GH_ABCNC_PWD }}
